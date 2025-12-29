@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HoneyJar — Aperçu UI (MVP)</title>
+  <style>
+    :root{
+      --bg:#F6F7F9;
+      --surface:#FFFFFF;
+      --border:#E6E8EC;
+      --text:#111827;
+      --muted:#6B7280;
+
+      --honey:#F7C948;
+      --honeySoft:#FFF3C4;
+
+      --shadow: 0 6px 18px rgba(17,24,39,.06);
+      --r16:16px; --r18:18px; --r22:22px;
+      --chatMax: 680px;
+    }
+    *{ box-sizing:border-box; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .app{ height:100vh; display:flex; }
+
+    /* Left (Discussions) */
+    .sidebar{
+      width:360px; min-width:320px;
+      border-right:1px solid var(--border);
+      background: rgba(255,255,255,.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display:flex; flex-direction:column;
+    }
+    .sb-top{ padding:18px 18px 10px; }
+    .sb-topRow{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+    .title{ font-size:40px; font-weight:800; letter-spacing:-.02em; margin:0; line-height:1.05; }
+    .iconBtn{
+      width:40px;height:40px;border-radius:999px;
+      border:1px solid var(--border);
+      background: var(--surface);
+      display:grid;place-items:center;
+      cursor:pointer;
+      box-shadow: 0 2px 10px rgba(17,24,39,.05);
+      transition: transform .12s ease, box-shadow .12s ease;
+      user-select:none;
+    }
+    .iconBtn:active{ transform: scale(.98); }
+    .iconBtn:hover{ box-shadow: 0 10px 20px rgba(17,24,39,.08); }
+
+    .search{
+      height:44px; border-radius: var(--r22);
+      background:#EEF0F3;
+      display:flex; align-items:center; gap:10px;
+      padding:0 14px;
+      color: var(--muted);
+      border:1px solid rgba(0,0,0,.02);
+    }
+    .search input{ width:100%; border:0; outline:0; background:transparent; font-size:14px; color:var(--text); }
+    .sb-section{ padding: 10px 18px 8px; display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-weight:600; font-size:14px; }
+    .list{ overflow:auto; padding:0 10px 14px; }
+    .row{ display:flex; align-items:center; gap:12px; padding:12px 10px; border-radius:14px; cursor:pointer; transition: background .12s ease; }
+    .row:hover{ background: rgba(17,24,39,.04); }
+    .row.active{ background: rgba(247,201,72,.22); border:1px solid rgba(247,201,72,.25); }
+
+    .avatar{
+      width:46px;height:46px;border-radius:999px;
+      display:grid;place-items:center;
+      font-weight:800;
+      color:#111827;
+      border:1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 2px 10px rgba(17,24,39,.05);
+      flex:0 0 46px;
+    }
+    .rowMeta{ flex:1; min-width:0; }
+    .rowTitle{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:3px; }
+    .name{ font-weight:800; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .time{ font-size:12px; color:var(--muted); flex:0 0 auto; }
+    .preview{ font-size:14px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; }
+    .badge{ margin-left:8px; font-size:12px; font-weight:800; background: var(--honey); color:#111827; border-radius:999px; padding:2px 8px; border:1px solid rgba(0,0,0,.04); }
+
+    /* Right (Chat) */
+    .main{ flex:1; display:flex; flex-direction:column; min-width:0; background:var(--bg); }
+    .topbar{
+      background: rgba(255,255,255,.7);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--border);
+      padding:12px 16px;
+      display:flex; align-items:center; justify-content:space-between; gap:14px;
+    }
+    .topLeft{ display:flex; align-items:center; gap:12px; min-width:0; }
+    .backBtn{
+      display:none; width:40px;height:40px;border-radius:999px;
+      border:1px solid var(--border);
+      background: var(--surface);
+      cursor:pointer;
+    }
+    .topInfo{ min-width:0; }
+    .topName{ font-weight:900; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .topSub{ font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+    .pinnedWrap{ padding:12px 16px 0; }
+    .pinned{
+      max-width: var(--chatMax);
+      margin:0 auto;
+      background: var(--surface);
+      border:1px solid var(--border);
+      border-radius: var(--r16);
+      box-shadow: var(--shadow);
+      padding:12px;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+    }
+    .pinTitle{ font-weight:900; margin:0; font-size:14px; }
+    .pinSub{ margin:2px 0 0; font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:440px; }
+    .pinBtns{ display:flex; gap:10px; }
+
+    .btn{
+      height:36px; padding:0 12px; border-radius:999px;
+      border:1px solid var(--border);
+      background: var(--surface);
+      cursor:pointer;
+      font-weight:800;
+      transition: transform .12s ease, box-shadow .12s ease;
+      user-select:none;
+    }
+    .btn:hover{ box-shadow: 0 10px 20px rgba(17,24,39,.08); }
+    .btn:active{ transform: scale(.98); }
+    .btnPrimary{ background: var(--honey); border-color: rgba(0,0,0,.06); }
+    .btnGhost{ background: transparent; border-color: transparent; color: var(--muted); }
+    .btnSmall{ height:30px; font-size:12px; padding:0 10px; }
+
+    .chat{ flex:1; overflow:auto; padding:12px 16px 10px; }
+    .chatInner{
+      max-width: var(--chatMax);
+      margin:0 auto;
+      display:flex; flex-direction:column; gap:10px;
+      padding-bottom:6px;
+    }
+    .dayPill{
+      align-self:center;
+      font-size:12px; font-weight:800;
+      color: var(--muted);
+      background: rgba(17,24,39,.06);
+      border:1px solid rgba(17,24,39,.06);
+      padding:6px 12px;
+      border-radius:999px;
+      margin:6px 0;
+    }
+    .msgRow{ display:flex; gap:10px; }
+    .msgRow.left{ justify-content:flex-start; }
+    .msgRow.right{ justify-content:flex-end; }
+    .bubble{
+      max-width:72%;
+      border-radius: var(--r18);
+      padding:10px 12px;
+      border:1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 2px 10px rgba(17,24,39,.04);
+    }
+    .bubble.honey{ background: var(--honeySoft); border-color: rgba(247,201,72,.25); }
+    .msgText{ margin:0; font-size:16px; line-height:1.25; white-space:pre-wrap; word-wrap:break-word; }
+    .msgMeta{ display:flex; justify-content:flex-end; margin-top:6px; font-size:11px; color:var(--muted); gap:6px; align-items:center; }
+
+    /* Reward card */
+    .card{ border-radius: var(--r16); background: var(--surface); border:1px solid var(--border); box-shadow: var(--shadow); padding:12px; }
+    .rewardTop{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:10px; }
+    .rewardTitle{ font-weight:900; margin:0; font-size:14px; }
+    .rewardSub{ margin:2px 0 0; font-size:12px; color:var(--muted); }
+    .gift{
+      width:100%; height:160px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      overflow:hidden; position:relative;
+      background:
+        radial-gradient(60% 60% at 30% 25%, rgba(247,201,72,.55), transparent 60%),
+        radial-gradient(60% 60% at 70% 70%, rgba(59,130,246,.22), transparent 60%),
+        linear-gradient(135deg, rgba(17,24,39,.08), rgba(17,24,39,.02));
+    }
+    .gift::after{
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.25), rgba(255,255,255,0));
+      transform: translateX(-40%);
+      animation: shine 3.2s ease-in-out infinite;
+      opacity:.7;
+      pointer-events:none;
+    }
+    @keyframes shine{
+      0%,100%{ transform: translateX(-40%); opacity:0; }
+      50%{ transform: translateX(40%); opacity:.8; }
+    }
+    .giftOverlay{
+      position:absolute; inset:0;
+      display:flex; align-items:flex-end; justify-content:space-between;
+      padding:10px 12px;
+      background: linear-gradient(180deg, transparent, rgba(17,24,39,.35));
+      color:#fff; font-weight:900;
+    }
+    .giftTag{
+      font-size:12px;
+      background: rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.18);
+      padding:6px 10px;
+      border-radius:999px;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Composer */
+    .composer{
+      border-top:1px solid var(--border);
+      background: rgba(255,255,255,.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding:10px 12px;
+    }
+    .composerInner{
+      max-width: var(--chatMax);
+      margin:0 auto;
+      display:flex; align-items:center; gap:10px;
+    }
+    .pillInput{
+      flex:1;
+      height:44px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: var(--surface);
+      box-shadow: 0 2px 10px rgba(17,24,39,.04);
+      display:flex; align-items:center;
+      padding:0 12px;
+      gap:10px;
+    }
+    .pillInput input{ width:100%; border:0; outline:0; background:transparent; font-size:15px; color:var(--text); }
+    .sendBtn{
+      width:44px;height:44px;border-radius:999px;
+      border:1px solid rgba(0,0,0,.06);
+      background: var(--honey);
+      cursor:pointer;
+      font-weight:900;
+      box-shadow: 0 10px 20px rgba(247,201,72,.25);
+    }
+    .quickRow{ display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; }
+    .mono{ font-variant-numeric: tabular-nums; }
+
+    /* Mobile */
+    @media (max-width: 740px){
+      .sidebar{ width:100%; min-width:0; }
+      .main{ width:100%; display:none; }
+      body.chatOpen .sidebar{ display:none; }
+      body.chatOpen .main{ display:flex; }
+      .backBtn{ display:inline-grid; place-items:center; }
+      .btnGhost{ display:none; }
+      .pinSub{ max-width: 250px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sb-top">
+        <div class="sb-topRow">
+          <button class="iconBtn" title="Menu">•••</button>
+          <h1 class="title">Discussions</h1>
+          <button class="iconBtn" id="addPotBtn" title="Nouveau pot">＋</button>
+        </div>
+        <div class="search" role="search">
+          <span aria-hidden="true">🔎</span>
+          <input id="searchInput" placeholder="Demander au Coach ou rechercher" />
+        </div>
+      </div>
+
+      <div class="sb-section">
+        <span>Épinglées</span>
+        <span class="mono" id="countPots">—</span>
+      </div>
+
+      <div class="list" id="convList"></div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="topLeft">
+          <button class="backBtn" id="backBtn">←</button>
+          <div class="avatar" id="topAvatar">HJ</div>
+          <div class="topInfo">
+            <div class="topName" id="topName">—</div>
+            <div class="topSub" id="topSub">—</div>
+          </div>
+        </div>
+        <button class="iconBtn" title="Réglages">⚙️</button>
+      </div>
+
+      <div class="pinnedWrap" id="pinnedWrap">
+        <div class="pinned">
+          <div style="min-width:0;">
+            <p class="pinTitle" id="pinTitle">Aujourd’hui : —</p>
+            <p class="pinSub" id="pinSub">—</p>
+          </div>
+          <div class="pinBtns">
+            <button class="btn btnPrimary" id="payBtn">Verser</button>
+            <button class="btn btnGhost" id="modifyBtn">Modifier</button>
+            <button class="btn btnGhost" id="postponeBtn">Reporter</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat" id="chat">
+        <div class="chatInner" id="chatInner"></div>
+      </div>
+
+      <div class="composer">
+        <div class="composerInner">
+          <button class="iconBtn" id="plusBtn" title="Actions">＋</button>
+          <div class="pillInput">
+            <span aria-hidden="true">💬</span>
+            <input id="msgInput" placeholder="Écrire un message" />
+          </div>
+          <button class="sendBtn" id="sendBtn">➤</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const now = () => new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+    const user = { currency: "€", minPerDay: 1, maxComfort: 20 };
+
+    const conversations = [
+      {
+        id:"coach", kind:"coach", name:"Coach HoneyJar",
+        subtitle:"En ligne • check-ins 11h / 16h",
+        avatarText:"HJ", pinned:true,
+        preview:"Objectif du jour prêt. On tient le cap ?",
+        time:"08:30",
+        messages:[
+          {from:"ai", text:"Bonjour 👋\nAujourd’hui, on reste simple : une petite victoire et c’est gagné.", time:"08:30"},
+          {from:"ai", text:"Tu veux qu’on pilote quel pot en priorité aujourd’hui ?", time:"08:31"},
+          {from:"user", text:"Le voyage.", time:"08:33"},
+          {from:"ai", text:"Parfait.\nSi tu sens une tentation d’achat : dis juste “j’ai envie d’acheter”.", time:"08:34", quick:true}
+        ]
+      },
+      {
+        id:"pot-1", kind:"pot", name:"Voyage Tulum",
+        subtitle:"Objectif : 900€ • Échéance : 90 jours",
+        avatarText:"VT", pinned:true,
+        preview:"Ton image s’est éclaircie à 42%",
+        time:"10:05",
+        pot:{ target:900, daysTotal:90, daysLeft:60, saved:378, progressPct:42, dailyOverride:null },
+        messages:[
+          {from:"ai", text:"Objectif clair : 900€ en 90 jours.\nOn va le faire sans douleur.", time:"07:55"},
+          {from:"ai", text:"Aujourd’hui, je te propose 9€ (réaliste).", time:"08:00"},
+          {from:"user", text:"Ok.", time:"08:02"}
+        ]
+      },
+      {
+        id:"pot-2", kind:"pot", name:"MacBook",
+        subtitle:"Objectif : 1800€ • Échéance : 180 jours",
+        avatarText:"MB", pinned:false,
+        preview:"On ajuste la date ? Il manque 23 jours",
+        time:"samedi",
+        pot:{ target:1800, daysTotal:180, daysLeft:140, saved:320, progressPct:18, dailyOverride:null },
+        messages:[{from:"ai", text:"Ton MacBook : petit et régulier.", time:"09:12"}]
+      },
+      {
+        id:"pot-3", kind:"pot", name:"Cadeau Astrid",
+        subtitle:"Objectif : 250€ • Échéance : 30 jours",
+        avatarText:"CA", pinned:false,
+        preview:"Bonus possible aujourd’hui : 2€",
+        time:"hier",
+        pot:{ target:250, daysTotal:30, daysLeft:18, saved:120, progressPct:48, dailyOverride:null },
+        messages:[{from:"ai", text:"Petit pot, grosse réussite.", time:"11:14"}]
+      }
+    ];
+
+    let activeId = "pot-1";
+
+    const $ = (s)=>document.querySelector(s);
+    const el = (tag, attrs={}, kids=[]) => {
+      const n = document.createElement(tag);
+      for (const [k,v] of Object.entries(attrs)){
+        if (k==="class") n.className=v;
+        else if (k==="style") n.style.cssText=v;
+        else if (k.startsWith("on") && typeof v==="function") n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k,v);
+      }
+      kids.forEach(k=> n.appendChild(typeof k==="string" ? document.createTextNode(k) : k));
+      return n;
+    };
+    const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+    const findConv = (id)=>conversations.find(c=>c.id===id);
+    const isMobile = ()=>window.matchMedia("(max-width: 740px)").matches;
+
+    function dailyAmountForPot(p){
+      const remaining = Math.max(0, p.target - p.saved);
+      const days = Math.max(1, p.daysLeft);
+      const raw = Math.ceil(remaining / days);
+      const amt = clamp(raw, user.minPerDay, user.maxComfort);
+      return { remaining, days, raw, amt };
+    }
+
+    function renderList(){
+      const q = ($("#searchInput").value || "").trim().toLowerCase();
+      const list = $("#convList");
+      list.innerHTML = "";
+
+      const sorted = [...conversations].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0));
+      const visible = sorted.filter(c=> !q || (c.name + " " + (c.preview||"")).toLowerCase().includes(q));
+      $("#countPots").textContent = `${visible.filter(v=>v.kind==="pot").length} pots`;
+
+      visible.forEach(c=>{
+        const row = el("div",{class:"row"+(c.id===activeId?" active":""), onclick:()=>setActive(c.id)},[
+          el("div",{class:"avatar"},[c.avatarText||"HJ"]),
+          el("div",{class:"rowMeta"},[
+            el("div",{class:"rowTitle"},[
+              el("div",{class:"name"},[c.name]),
+              el("div",{class:"time mono"},[c.time||"—"])
+            ]),
+            el("div",{class:"preview"},[c.preview || (c.messages?.slice(-1)[0]?.text || "")])
+          ])
+        ]);
+        if (c.pinned) row.querySelector(".name").appendChild(el("span",{class:"badge"},["Épinglé"]));
+        list.appendChild(row);
+      });
+    }
+
+    function renderTop(c){
+      $("#topAvatar").textContent = c.avatarText || "HJ";
+      $("#topName").textContent = c.name;
+      $("#topSub").textContent = c.subtitle || "";
+      $("#pinnedWrap").style.display = (c.kind==="pot") ? "block" : "none";
+    }
+
+    function renderPinned(c){
+      if (c.kind!=="pot") return;
+      const p = c.pot;
+      const { remaining, days, raw, amt } = dailyAmountForPot(p);
+      const proposed = (p.dailyOverride ?? amt);
+
+      $("#pinTitle").textContent = `Aujourd’hui : ${proposed}${user.currency}`;
+      $("#pinSub").textContent = `Reste ${remaining}${user.currency} • ${days} jours • (calcul brut ${raw}${user.currency}/j, plafonné à ${user.maxComfort}${user.currency})`;
+      $("#payBtn").textContent = `Verser ${proposed}${user.currency}`;
+
+      $("#modifyBtn").onclick = ()=>{
+        const v = prompt("Nouveau montant pour aujourd’hui (€) :", String(proposed));
+        if (v===null) return;
+        const num = Math.max(0, Math.floor(Number(v)));
+        if (!Number.isFinite(num)) return alert("Montant invalide.");
+        p.dailyOverride = clamp(num, 0, 9999);
+        c.preview = `Objectif du jour ajusté à ${p.dailyOverride}${user.currency}`;
+        renderPinned(c); renderList();
+      };
+
+      $("#postponeBtn").onclick = ()=>{
+        p.daysLeft = Math.max(1, p.daysLeft - 1);
+        c.messages.push({from:"ai", text:"Ok. On reporte à demain.\nJe recalcule automatiquement.", time: now()});
+        c.preview = "Reporté à demain (recalcul)";
+        renderChat(c); renderList(); scrollBottom();
+      };
+
+      $("#payBtn").onclick = ()=>{
+        const contribution = proposed;
+        p.saved = Math.min(p.target, p.saved + contribution);
+        p.dailyOverride = null;
+
+        const pct = Math.round((p.saved / p.target) * 100);
+        p.progressPct = pct;
+
+        c.messages.push({from:"user", text:`Je verse ${contribution}${user.currency}`, time: now()});
+        c.messages.push({from:"ai", text:`Versement validé ✅\nProgression : ${pct}%`, time: now()});
+        c.messages.push({from:"ai", card:true, time: now(), data:{ pct, name:c.name }});
+
+        c.preview = `Versement validé • ${pct}%`;
+        renderPinned(c); renderChat(c); renderList(); scrollBottom();
+      };
+    }
+
+    function msgBubble(m){
+      if (m.card){
+        const pct = clamp(m.data.pct||0, 0, 100);
+        const blurPx = (12 * (1 - pct/100)).toFixed(2);
+        return el("div",{class:"msgRow left"},[
+          el("div",{class:"bubble", style:"padding:0;border:0;background:transparent;box-shadow:none;max-width:72%;"},[
+            el("div",{class:"card"},[
+              el("div",{class:"rewardTop"},[
+                el("div",{},[
+                  el("p",{class:"rewardTitle"},["Coffre du jour ouvert ✅"]),
+                  el("p",{class:"rewardSub mono"},[`${pct}% • ${m.data.name}`])
+                ]),
+                el("button",{class:"btn btnSmall btnPrimary", onclick:()=>alert("MVP : écran cadeau (à brancher).")},["Voir le cadeau"])
+              ]),
+              el("div",{class:"gift", style:`filter: blur(${blurPx}px) saturate(1.05); transform: scale(1.03); transition: filter .35s ease;`},[
+                el("div",{class:"giftOverlay"},[
+                  el("div",{class:"giftTag"},[`Image révélée : ${pct}%`]),
+                  el("div",{class:"giftTag"},["HoneyJar"])
+                ])
+              ])
+            ])
+          ])
+        ]);
+      }
+
+      const side = (m.from==="user") ? "right" : "left";
+      const honey = (m.from==="user") ? " honey" : "";
+      const ticks = (m.from==="user") ? "✓✓" : "";
+
+      const bubble = el("div",{class:"bubble"+honey},[
+        el("p",{class:"msgText"},[m.text||""]),
+        el("div",{class:"msgMeta mono"},[
+          el("span",{},[m.time||now()]),
+          m.from==="user" ? el("span",{},[ticks]) : el("span",{},[""])
+        ])
+      ]);
+
+      if (m.quick){
+        bubble.appendChild(el("div",{class:"quickRow"},[
+          el("button",{class:"btn btnSmall btnPrimary", onclick:()=>coachQuick("stress")},["Je suis stressé"]),
+          el("button",{class:"btn btnSmall", onclick:()=>coachQuick("buy")},["J’ai envie d’acheter"]),
+          el("button",{class:"btn btnSmall", onclick:()=>coachQuick("plan")},["Plan du jour"]),
+        ]));
+      }
+
+      return el("div",{class:"msgRow "+side},[bubble]);
+    }
+
+    function renderChat(c){
+      const inner = $("#chatInner");
+      inner.innerHTML = "";
+      inner.appendChild(el("div",{class:"dayPill"},["Aujourd’hui"]));
+      (c.messages||[]).forEach(m=> inner.appendChild(msgBubble(m)));
+
+      if (c.kind==="coach"){
+        inner.appendChild(el("div",{class:"msgRow left"},[
+          el("div",{class:"bubble"},[
+            el("p",{class:"msgText"},["Astuce : une petite victoire compte. Si tu ne peux pas verser, on ajuste le plan."]),
+            el("div",{class:"msgMeta mono"},[el("span",{},[now()])])
+          ])
+        ]));
+      }
+    }
+
+    function scrollBottom(){
+      const chat = $("#chat");
+      chat.scrollTo({ top: chat.scrollHeight, behavior:"smooth" });
+    }
+
+    function setActive(id){
+      activeId = id;
+      const c = findConv(id);
+      renderList();
+      renderTop(c);
+      renderChat(c);
+      if (c.kind==="pot") renderPinned(c);
+      if (isMobile()) document.body.classList.add("chatOpen");
+      requestAnimationFrame(scrollBottom);
+    }
+
+    function sendUserMessage(){
+      const txt = ($("#msgInput").value || "").trim();
+      if (!txt) return;
+      const c = findConv(activeId);
+      c.messages.push({from:"user", text:txt, time: now()});
+      c.preview = txt;
+
+      const t = txt.toLowerCase();
+      if (t.includes("j'ai envie d'acheter") || t.includes("envie d'acheter") || t.includes("achat")){
+        c.messages.push({from:"ai", text:"Ok. Pause 60 secondes.\n1) Inspire 4s • expire 6s (x5)\n2) Attends 10 minutes\n3) Compare au rêve.", time: now()});
+        c.messages.push({from:"ai", text:"Question : si tu n’achètes pas, qu’est-ce que tu protèges ?", time: now()});
+      } else if (t.includes("plan") && c.kind==="coach"){
+        c.messages.push({from:"ai", text:"Plan du jour :\n• check-in 11h\n• check-in 16h\n• versement le soir\nQuel pot on pilote ?", time: now()});
+      } else if (c.kind==="coach"){
+        c.messages.push({from:"ai", text:"Reçu. Donne-moi : stress (0–10) et envie d’achat (0–10).", time: now()});
+      } else if (c.kind==="pot"){
+        c.messages.push({from:"ai", text:"Ok. Je peux ajuster le montant du jour pour rester réaliste.", time: now()});
+      }
+
+      $("#msgInput").value = "";
+      renderChat(c); renderList(); scrollBottom();
+    }
+
+    function coachQuick(type){
+      const c = findConv("coach");
+      setActive("coach");
+      if (type==="stress"){
+        c.messages.push({from:"user", text:"Je suis stressé.", time: now()});
+        c.messages.push({from:"ai", text:"Ok. Respiration 30s : inspire 4s, expire 6s (x5).\nPuis dis-moi ton stress (0–10).", time: now()});
+      }
+      if (type==="buy"){
+        c.messages.push({from:"user", text:"J’ai envie d’acheter.", time: now()});
+        c.messages.push({from:"ai", text:"Pause 60 secondes.\n1) Respiration 4–6\n2) Attends 10 min\n3) Compare à ton rêve.", time: now()});
+      }
+      if (type==="plan"){
+        c.messages.push({from:"user", text:"Donne-moi le plan du jour.", time: now()});
+        c.messages.push({from:"ai", text:"Plan du jour :\n• 2 check-ins\n• 1 versement\nTu pilotes quel pot ?", time: now()});
+      }
+      c.preview = "Actions rapides utilisées";
+      renderChat(c); renderList(); scrollBottom();
+    }
+
+    function addPot(){
+      const name = prompt("Nom du pot (ex: Vacances, Cadeau...) :", "Nouveau pot");
+      if (!name) return;
+      const target = Number(prompt("Montant cible (€) :", "300"));
+      const days = Number(prompt("Délai (jours) :", "30"));
+      const id = "pot-" + Math.random().toString(16).slice(2,8);
+      const avatarText = name.split(" ").slice(0,2).map(s=>s[0]?.toUpperCase()).join("").slice(0,2) || "PJ";
+
+      const pot = { target: Math.max(1, Math.floor(target||300)), daysTotal: Math.max(1, Math.floor(days||30)), daysLeft: Math.max(1, Math.floor(days||30)), saved: 0, progressPct: 0, dailyOverride: null };
+
+      conversations.push({
+        id, kind:"pot", name,
+        subtitle:`Objectif : ${pot.target}${user.currency} • Échéance : ${pot.daysTotal} jours`,
+        avatarText, pinned:false,
+        preview:"Pot créé. On démarre simple.",
+        time: now(),
+        pot,
+        messages:[{from:"ai", text:`Pot créé ✅\nObjectif : ${pot.target}${user.currency}\nDélai : ${pot.daysTotal} jours`, time: now()}]
+      });
+
+      renderList();
+      setActive(id);
+    }
+
+    $("#sendBtn").addEventListener("click", sendUserMessage);
+    $("#msgInput").addEventListener("keydown", e=>{ if (e.key==="Enter") sendUserMessage(); });
+    $("#searchInput").addEventListener("input", renderList);
+    $("#addPotBtn").addEventListener("click", addPot);
+    $("#plusBtn").addEventListener("click", ()=>alert("Actions (MVP) : versement via carte épinglée. Prochain : photo + mode réel."));
+    $("#backBtn").addEventListener("click", ()=>document.body.classList.remove("chatOpen"));
+    window.addEventListener("resize", ()=>{ if (!isMobile()) document.body.classList.remove("chatOpen"); });
+
+    renderList();
+    setActive(activeId);
+  </script>
+</body>
+</html>
